@@ -1,0 +1,8 @@
+# 本机生成的数据，勿提交
+guard_baseline.json
+tombstone.json
+规则库/
+日志/
+*/日志/
+*.log
+*.bak.ps1
