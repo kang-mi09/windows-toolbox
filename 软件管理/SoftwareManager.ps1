@@ -1,8 +1,8 @@
-# ============================================================
+﻿# ============================================================
 # Software Manager - v2 clean rewrite
 # Architecture: UI layer / scan layer / delete layer / data layer
 # All shared data logic lives in _shared\Contract.ps1
-# Source is pure ASCII; Chinese texts come from $BLOB (base64 JSON).
+# Source is UTF-8 with BOM; Chinese texts are inline string literals.
 # ============================================================
 $principal = New-Object Security.Principal.WindowsPrincipal([Security.Principal.WindowsIdentity]::GetCurrent())
 if (-not $principal.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)) {
@@ -18,13 +18,91 @@ Add-Type -AssemblyName System.Windows.Forms
 Add-Type -AssemblyName System.Drawing
 
 # ---- shared contract ----
-$sharedDir = '_' + [char]0x5171 + [char]0x4EAB
+$sharedDir = '_共享'
 . (Join-Path (Split-Path -Parent $PSScriptRoot) ($sharedDir + '\Contract.ps1'))
 Init-ToolboxPaths $PSScriptRoot
 
-$BLOB='eyJ0aXRsZSI6ICLova/ku7bnrqHnkIYiLCAic2VhcmNoIjogIuaQnOe0oui9r+S7tiIsICJyZWZyZXNoIjogIuWIt+aWsCIsICJkZXRhaWwiOiAi5p+l55yL6K+m5oOFIiwgImRlbCI6ICLliKDpmaTmiYDpgIkiLCAiY29uZmlybWRlbCI6ICLnoa7orqTliKDpmaQiLCAiY2FuY2VsIjogIuWPlua2iCIsICJiYWNrIjogIui/lOWbnuWIl+ihqCIsICJleGl0IjogIumAgOWHuiIsICJ3aWxsZGVsIjogIuWwhuWIoOmZpOS7peS4i+WGheWuue+8iOWPr+WPlua2iOWLvumAie+8iSIsICJsb2ciOiAi5pON5L2c5pel5b+XIiwgIm5vYXBwcyI6ICLmnKrmib7liLDova/ku7YiLCAicGlja2ZpcnN0IjogIuivt+WFiOmAieaLqeS4gOS4qui9r+S7tiIsICJ3YXJuIjogIua3seW6pua4heeQhuWwhue7k+adn+i/m+eoi+OAgeWIoOmZpOacjeWKoeWSjOazqOWGjOihqO+8jOivt+WFiOS/neWtmOW3peS9nOOAguaXoOazleaSpOmUgOOAgiIsICJmb3VuZCI6ICLlhbHmib7liLAiLCAiaXRlbXMiOiAi6aG5IiwgIm5vaXRlbSI6ICLmnKrlj5HnjrDnm7jlhbPmrovnlZkiLCAibmFtZSI6ICLova/ku7blkI3np7AiLCAicHViIjogIuWPkeW4g+iAhSIsICJ2ZXIiOiAi54mI5pysIiwgImxvYyI6ICLlronoo4XkvY3nva4iLCAidW5pbnN0IjogIuWNuOi9veeoi+W6jyIsICJrZXlwYXRoIjogIuazqOWGjOihqOmUriIsICJwcm9jIjogIui/m+eoiyIsICJzdmMiOiAi5pyN5YqhIiwgImRydiI6ICLpqbHliqgiLCAidGFzayI6ICLorqHliJLku7vliqEiLCAicmVnIjogIuazqOWGjOihqCIsICJkaXIiOiAi5paH5Lu25aS5IiwgImxuayI6ICLlv6vmjbfmlrnlvI8iLCAicDEiOiAi56aB55So5pyN5Yqh6amx5YqoIiwgInAyIjogIuWIoOmZpOiuoeWIkuS7u+WKoSIsICJwMyI6ICLljovliLblrojmiqTov5vnqIsiLCAicDQiOiAi5Yig6Zmk5paH5Lu2IiwgInA1IjogIua4heeQhuazqOWGjOihqCIsICJwNiI6ICLpqozor4EiLCAia2lsbGluZyI6ICLnu5PmnZ/ov5vnqIsiLCAicmVtb3ZpbmciOiAi5Yig6ZmkIiwgImZhaWxlZCI6ICLlpLHotKUiLCAicmVib290IjogIumDqOWIhuaWh+S7tuW3suagh+iusOmHjeWQr+WQjuWIoOmZpCIsICJkb25lIjogIuWIoOmZpOWujOaIkCIsICJjbGVhbiI6ICLpqozor4HpgJrov4fvvJrml6DmrovnlZkiLCAibGVmdCI6ICLku43mnInmrovnlZnvvIzop4Hml6Xlv5ciLCAiYmFja3VwIjogIuazqOWGjOihqOWkh+S7vSIsICJuZWVka3ciOiAi6K+36L6T5YWl5YWz6ZSu6K+NIiwgImNvbmZpcm1hc2siOiAi56Gu6K6k5Yig6Zmk5Yu+6YCJ55qE5YWo6YOo5YaF5a6577yfIiwgInJlYWxMb2MiOiAi5a6e6ZmF6Lev5b6EIiwgInJlZ0xvYyI6ICLms6jlhozot6/lvoQiLCAibW92ZWQiOiAiW+W3suenu+WKqF0iLCAibm90Zm91bmQiOiAiW+acquaJvuWIsF0iLCAic3Ryb25nIjogIuW8uuivgeaNriIsICJ3ZWFrIjogIuWtmOeWkSIsICJ3ZWFrVGlwIjogIlvlrZjnlpFdIOS7heWQjeWtl+WMuemFje+8jOacquWcqOWuieijheebruW9leWGhSAtIOm7mOiupOS4jeWIoO+8jOivt+S6uuW3peehruiupCIsICJldmlkZW5jZURpciI6ICLor4Hmja7nm67lvZUiLCAibm9FdmlkZW5jZSI6ICLmnKrmib7liLDlronoo4Xnm67lvZUiLCAia3dXYXJuIjogIuWFs+mUruivjei/h+WuvSIsICJrd1dhcm5Nc2ciOiAi5YWz6ZSu6K+N5ZG95Lit5LqGIHswfSDkuKrlt7Llronoo4Xova/ku7bvvIzlj6/og73or6/liKDjgILlu7rorq7nlKjmm7Tnsr7noa7nmoTova/ku7blkI3jgILku43opoHnu6fnu63lkJfvvJ8iLCAib3duZXJUYXJnZXQiOiAi5b2S5bGeOiDnm67moIfova/ku7YiLCAib3duZXJPdGhlciI6ICLlvZLlsZ46IOWFtuS7lui9r+S7tiBbezB9XSAtIOW3suaOkumZpCIsICJvd25lclN5c3RlbSI6ICLlvZLlsZ46IOezu+e7n+e7hOS7tiAtIOW3suaOkumZpCIsICJvd25lclVua25vd24iOiAi5b2S5bGeOiDmnKrmn6XliLAgLSDpnIDkurrlt6Xnoa7orqQiLCAiYXV0b1Jlc29sdmVkIjogIuiHquWKqOW9kuexu+WujOaIkCIsICJydWxlSGl0IjogIlvop4TliJnlupPorrDlvZVdIiwgInJ1bGVMb2FkZWQiOiAi5bey6L295YWl6KeE5YiZ5bqT6K6w5b2VOiIsICJub1J1bGUiOiAi6KeE5YiZ5bqT5peg5q2k6L2v5Lu26K6w5b2VIiwgInJ1bGVDbGVhbiI6ICLmuIXnkIblpLHmlYjop4TliJkiLCAicnVsZVJlbW92ZWQiOiAi5bey5Yig6Zmk5aSx5pWI6KeE5YiZOiIsICJydWxlS2VwdCI6ICLop4TliJnku43mnInmrovnlZnvvIzkv53nlZk6IiwgIm92ZXJsYXAiOiAi6KeE5YiZ6YeN5ZCIIiwgIm92ZXJsYXBNc2ciOiAi5qOA5rWL5YiwIHswfSDnu4Tnm7jkvLzop4TliJnvvIjlj6/og73ph43lpI3orrDlvZXvvInvvIzor6bmg4Xop4Hml6Xlv5ciLCAiZm91bmRDb3VudCI6ICLor4bliKvliLAgezB9IOS4qui9r+S7tu+8iOWFsSB7MX0g5Liq77yJIiwgInNpemUiOiAi5aSn5bCPIiwgIm1vamliYWtlIjogIlvnvJbnoIHlvILluLjot6/lvoRdIiwgInNhZmVUYWciOiAi4oia5Y+v5pS+5b+D5YigIiwgImRvdWJ0VGFnIjogIj/lrZjnlpEt6ZyA56Gu6K6kIiwgImJ1c3lDbG9zZSI6ICLmraPlnKjliKDpmaTvvIzor7fnrYnlrozmiJDlho3lhbPpl63nqpflj6MiLCAiY2ZnIjogIumFjee9ruaui+eVmSIsICJmcmVlZCI6ICLmnKzmrKHph4rmlL7no4Hnm5jnqbrpl7QifQ=='
-$B=[Text.Encoding]::UTF8.GetString([Convert]::FromBase64String($BLOB))|ConvertFrom-Json
-function TT($k){[string]$B.$k}
+$B=[PSCustomObject]@{
+  'title'='软件管理'
+  'search'='搜索软件'
+  'refresh'='刷新'
+  'detail'='查看详情'
+  'del'='删除所选'
+  'confirmdel'='确认删除'
+  'cancel'='取消'
+  'back'='返回列表'
+  'exit'='退出'
+  'willdel'='将删除以下内容（可取消勾选）'
+  'log'='操作日志'
+  'noapps'='未找到软件'
+  'pickfirst'='请先选择一个软件'
+  'warn'='深度清理将结束进程、删除服务和注册表，请先保存工作。无法撤销。'
+  'found'='共找到'
+  'items'='项'
+  'noitem'='未发现相关残留'
+  'name'='软件名称'
+  'pub'='发布者'
+  'ver'='版本'
+  'loc'='安装位置'
+  'uninst'='卸载程序'
+  'keypath'='注册表键'
+  'proc'='进程'
+  'svc'='服务'
+  'drv'='驱动'
+  'task'='计划任务'
+  'reg'='注册表'
+  'dir'='文件夹'
+  'lnk'='快捷方式'
+  'p1'='禁用服务驱动'
+  'p2'='删除计划任务'
+  'p3'='压制守护进程'
+  'p4'='删除文件'
+  'p5'='清理注册表'
+  'p6'='验证'
+  'killing'='结束进程'
+  'removing'='删除'
+  'failed'='失败'
+  'reboot'='部分文件已标记重启后删除'
+  'done'='删除完成'
+  'clean'='验证通过：无残留'
+  'left'='仍有残留，见日志'
+  'backup'='注册表备份'
+  'needkw'='请输入关键词'
+  'confirmask'='确认删除勾选的全部内容？'
+  'realLoc'='实际路径'
+  'regLoc'='注册路径'
+  'moved'='[已移动]'
+  'notfound'='[未找到]'
+  'strong'='强证据'
+  'weak'='存疑'
+  'weakTip'='[存疑] 仅名字匹配，未在安装目录内 - 默认不删，请人工确认'
+  'evidenceDir'='证据目录'
+  'noEvidence'='未找到安装目录'
+  'kwWarn'='关键词过宽'
+  'kwWarnMsg'='关键词命中了 {0} 个已安装软件，可能误删。建议用更精确的软件名。仍要继续吗？'
+  'ownerTarget'='归属: 目标软件'
+  'ownerOther'='归属: 其他软件 [{0}] - 已排除'
+  'ownerSystem'='归属: 系统组件 - 已排除'
+  'ownerUnknown'='归属: 未查到 - 需人工确认'
+  'autoResolved'='自动归类完成'
+  'ruleHit'='[规则库记录]'
+  'ruleLoaded'='已载入规则库记录:'
+  'noRule'='规则库无此软件记录'
+  'ruleClean'='清理失效规则'
+  'ruleRemoved'='已删除失效规则:'
+  'ruleKept'='规则仍有残留，保留:'
+  'overlap'='规则重合'
+  'overlapMsg'='检测到 {0} 组相似规则（可能重复记录），详情见日志'
+  'foundCount'='识别到 {0} 个软件（共 {1} 个）'
+  'size'='大小'
+  'mojibake'='[编码异常路径]'
+  'safeTag'='√可放心删'
+  'doubtTag'='?存疑-需确认'
+  'busyClose'='正在删除，请等完成再关闭窗口'
+  'cfg'='配置残留'
+  'freed'='本次释放磁盘空间'
+}
+function TT($k){[string]$script:B.$k}
 
 # ---------- state ----------
 $script:apps=@(); $script:items=@(); $script:kws=@(); $script:kw=''
@@ -73,7 +151,7 @@ $btnDel.Text=(TT 'del');$btnDel.Location=New-Object System.Drawing.Point(510,140
 $btnDel.BackColor=[System.Drawing.Color]::FromArgb(255,225,225)
 $page1.Controls.Add($btnDel)
 $btnLogView=New-Object System.Windows.Forms.Button
-$btnLogView.Font=$fn;$btnLogView.Text=([char]0x67E5+[char]0x770B+[char]0x65E5+[char]0x5FD7);$btnLogView.Location=New-Object System.Drawing.Point(510,192);$btnLogView.Size=New-Object System.Drawing.Size(180,36)
+$btnLogView.Font=$fn;$btnLogView.Text='查看日志';$btnLogView.Location=New-Object System.Drawing.Point(510,192);$btnLogView.Size=New-Object System.Drawing.Size(180,36)
 $page1.Controls.Add($btnLogView)
 $btnExit1=New-Object System.Windows.Forms.Button
 $btnExit1.Font=$fn;$btnExit1.Text=(TT 'exit');$btnExit1.Location=New-Object System.Drawing.Point(510,436);$btnExit1.Size=New-Object System.Drawing.Size(180,36)
@@ -81,17 +159,17 @@ $page1.Controls.Add($btnExit1)
 
 # log viewer window
 $logForm=New-Object System.Windows.Forms.Form
-$logForm.Text=([char]0x64CD+[char]0x4F5C+[char]0x65E5+[char]0x5FD7);$logForm.Size=New-Object System.Drawing.Size(720,440)
+$logForm.Text='操作日志';$logForm.Size=New-Object System.Drawing.Size(720,440)
 $logForm.StartPosition='CenterParent';$logForm.FormBorderStyle='FixedDialog';$logForm.MaximizeBox=$false;$logForm.MinimizeBox=$false
 $logBox=New-Object System.Windows.Forms.ListBox
 $logBox.Font=$fs;$logBox.Dock='Fill';$logBox.HorizontalScrollbar=$true
 $logForm.Controls.Add($logBox)
 $logCtx=New-Object System.Windows.Forms.ContextMenuStrip
 $logMiDel=New-Object System.Windows.Forms.ToolStripMenuItem
-$logMiDel.Text=([char]0x5220+[char]0x9664+[char]0x9009+[char]0x4E2D)
+$logMiDel.Text='删除选中'
 $logMiDel.Add_Click({ while($logBox.SelectedIndices.Count -gt 0){$i=$logBox.SelectedIndices[0];$logBox.Items.RemoveAt($i);if($i -lt $lstLog.Items.Count){$lstLog.Items.RemoveAt($i)}} })
 $logMiClear=New-Object System.Windows.Forms.ToolStripMenuItem
-$logMiClear.Text=([char]0x6E05+[char]0x7A7A+[char]0x65E5+[char]0x5FD7)
+$logMiClear.Text='清空日志'
 $logMiClear.Add_Click({$logBox.Items.Clear();$lstLog.Items.Clear()})
 $logCtx.Items.Add($logMiDel)|Out-Null;$logCtx.Items.Add($logMiClear)|Out-Null
 $logBox.ContextMenuStrip=$logCtx
@@ -113,7 +191,7 @@ $lblTip.ForeColor=[System.Drawing.Color]::FromArgb(0,120,0)
 $page2.Controls.Add($lblTip)
 $lblSelSize=New-Object System.Windows.Forms.Label
 $lblSelSize.Font=(New-Object System.Drawing.Font('Microsoft YaHei',9,[System.Drawing.FontStyle]::Bold))
-$lblSelSize.Text=([char]0x5DF2,[char]0x9009,[char]0xFF1A,'0',[char]0x9879,[char]0xFF0C,[char]0x5171,'0','B') -join ''
+$lblSelSize.Text='已选：0项，共0B'
 $lblSelSize.Location=New-Object System.Drawing.Point(440,42);$lblSelSize.Size=New-Object System.Drawing.Size(240,20)
 $lblSelSize.ForeColor=[System.Drawing.Color]::FromArgb(0,90,160)
 $page2.Controls.Add($lblSelSize)
@@ -131,10 +209,10 @@ $lstLog.HorizontalScrollbar=$true
 $page2.Controls.Add($lstLog)
 $ctxLog=New-Object System.Windows.Forms.ContextMenuStrip
 $miDel=New-Object System.Windows.Forms.ToolStripMenuItem
-$miDel.Text=([char]0x5220+[char]0x9664+[char]0x9009+[char]0x4E2D)
+$miDel.Text='删除选中'
 $miDel.Add_Click({while($lstLog.SelectedIndices.Count -gt 0){$lstLog.Items.RemoveAt($lstLog.SelectedIndices[0])}})
 $miClear=New-Object System.Windows.Forms.ToolStripMenuItem
-$miClear.Text=([char]0x6E05+[char]0x7A7A+[char]0x65E5+[char]0x5FD7)
+$miClear.Text='清空日志'
 $miClear.Add_Click({$lstLog.Items.Clear()})
 $ctxLog.Items.Add($miDel)|Out-Null;$ctxLog.Items.Add($miClear)|Out-Null
 $lstLog.ContextMenuStrip=$ctxLog
@@ -165,8 +243,8 @@ function Update-SelSize($changeIdx=-1,$newChecked=$false){
     $checked=if($i -eq $changeIdx){[bool]$newChecked}else{$clist.GetItemChecked($i)}
     if($checked){$n++;$bytes+=[long]$script:items[$i].Bytes}
   }
-  # "Selected: {0} items, total {1}" built from char codes (source stays ASCII)
-  $fmt=([char]0x5DF2,[char]0x9009,[char]0xFF1A,'{0}',[char]0x9879,[char]0xFF0C,[char]0x5171,'{1}') -join ''
+  # "Selected: {0} items, total {1}"
+  $fmt='已选：{0}项，共{1}'
   $lblSelSize.Text=($fmt -f $n,(Format-Size $bytes))
 }
 function AddItem($t,$n,$d,$strong){
@@ -620,7 +698,7 @@ function Scan-All([string]$kw){
   }
   # directories (one level in standard roots)
   $bases=Get-ScanRoots
-  # NOTE: never use $b here - PS variables are case-insensitive and $B holds the BLOB;
+  # NOTE: never use $b here - PS variables are case-insensitive and $B holds the text table;
   # overwriting it makes TT return empty for the whole rest of the function.
   foreach($base in $bases){
     if(-not(Test-Path -LiteralPath $base)){continue}
@@ -823,7 +901,7 @@ $btnConfirm.Add_Click({
     #    "reg import <file>". The old version wrote a plain text list (type|name|path)
     #    with no values at all and no way to restore - a backup in name only.
     #    SVC/DRV are exported too: deleting Services\<name> used to have no backup.
-    $bk=Join-Path $PSScriptRoot ([char]0x65E5+[char]0x5FD7)
+    $bk=Join-Path $PSScriptRoot '日志'
     if(-not(Test-Path -LiteralPath $bk)){New-Item -ItemType Directory -Force -Path $bk|Out-Null}
     $bkDir=Join-Path $bk ('reg_backup_'+[DateTime]::Now.ToString('yyyyMMdd_HHmmss'))
     $bkCount=0

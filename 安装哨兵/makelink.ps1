@@ -1,5 +1,5 @@
-$h=$PSScriptRoot
-$n=(@(0x5B89,0x88C5,0x54E8,0x5175)|ForEach-Object{[char]$_}) -join ''
+﻿$h=$PSScriptRoot
+$n='安装哨兵'
 $w=New-Object -ComObject WScript.Shell
 $l=Join-Path ([Environment]::GetFolderPath('Desktop')) ($n+'.lnk')
 $s=$w.CreateShortcut($l)

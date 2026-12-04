@@ -1,10 +1,10 @@
-# ============================================================
+﻿# ============================================================
 # FULL REGRESSION SELF-TEST  -  run after ANY code change
 # Usage: powershell -NoProfile -ExecutionPolicy Bypass -File <this file>
 # (path is derived from $PSScriptRoot at runtime, so the toolbox can live anywhere)
-# Tests the REAL scripts (function bodies + BLOB + UI init) with the message loop
+# Tests the REAL scripts (function bodies + inline texts + UI init) with the message loop
 # replaced by assertions. No files are deleted, no migration is performed.
-# Source is pure ASCII.
+# Source is UTF-8 with BOM.
 # ============================================================
 $ErrorActionPreference = 'Continue'
 $root = Split-Path -Parent $PSScriptRoot
@@ -22,10 +22,8 @@ function CKTrue($name, $cond) { CK $name ([bool]$cond) $true }
 
 function Run-ToolTest($folder, $file, $testCode, $minAsserts) {
   if (-not $minAsserts) { $minAsserts = 0 }
-  # Build the error-word pattern from char codes. This file must stay pure ASCII:
-  # PS 5.1 reads a BOM-less UTF-8 file as ANSI, so Chinese literals here would turn
-  # into garbage and the failure detector would silently stop matching.
-  $errPat = 'ERROR|Exception|' + ([string][char]0x5F02) + ([string][char]0x5E38) + '|' + ([string][char]0x627E) + ([string][char]0x4E0D) + ([string][char]0x5230) + '|' + ([string][char]0x65E0) + ([string][char]0x6CD5)
+  # Error words that mean the injected section blew up.
+  $errPat = 'ERROR|Exception|异常|找不到|无法'
   $src = Join-Path (Join-Path $root $folder) $file
   $dst = Join-Path (Join-Path $root $folder) '_selftest_temp.ps1'
   if (-not (Test-Path -LiteralPath $src)) {
@@ -44,7 +42,7 @@ function Run-ToolTest($folder, $file, $testCode, $minAsserts) {
     return
   }
   $content = $content.Replace($runLine, $testCode)
-  [IO.File]::WriteAllText($dst, $content, (New-Object Text.UTF8Encoding($false)))
+  [IO.File]::WriteAllText($dst, $content, (New-Object Text.UTF8Encoding($true)))
   try {
     $out = & powershell -NoProfile -ExecutionPolicy Bypass -File $dst 2>&1
     $seen = 0
@@ -73,10 +71,37 @@ function A($name, $got, $want) {
 }
 function AT($name, $cond) { A $name ([bool]$cond) $true }
 
+'=== [0/4] FILE ENCODING ==='
+$ps1Files = @(Get-ChildItem -LiteralPath $root -Recurse -Filter '*.ps1' -File | Where-Object { $_.Name -notlike '*.bak.ps1' })
+CKTrue 'ps1 files found' ($ps1Files.Count -ge 10)
+$noBom = @($ps1Files | Where-Object {
+  $bytes = [IO.File]::ReadAllBytes($_.FullName)
+  ($bytes.Length -lt 3 -or $bytes[0] -ne 0xEF -or $bytes[1] -ne 0xBB -or $bytes[2] -ne 0xBF)
+})
+CK 'all ps1 have utf8 bom' $noBom.Count 0
+$batFiles = @(Get-ChildItem -LiteralPath $root -Recurse -Filter '*.bat' -File)
+$batBad = @($batFiles | Where-Object {
+  $bytes = [IO.File]::ReadAllBytes($_.FullName)
+  @($bytes | Where-Object { $_ -gt 127 }).Count -gt 0
+})
+CK 'all bat ascii' $batBad.Count 0
+# Build the legacy pattern by concatenation so this assertion does not match its own source.
+$legacyPat = '\$BLO' + 'B|\[char\]0' + 'x'
+$legacy = @($ps1Files | Where-Object {
+  $text = [IO.File]::ReadAllText($_.FullName, [Text.Encoding]::UTF8)
+  $text -match $legacyPat
+})
+CK 'no legacy encoding' $legacy.Count 0
+$ttBad = @($ps1Files | Where-Object {
+  $text = [IO.File]::ReadAllText($_.FullName, [Text.Encoding]::UTF8)
+  $text -match 'function TT\(\$k\)\{\[string\]\$B\.\$k\}'
+})
+CK 'tt uses script scope' $ttBad.Count 0
+
 '=== [1/4] CONTRACT REGRESSION ==='
-$sharedDir = '_' + [char]0x5171 + [char]0x4EAB
+$sharedDir = '_共享'
 . (Join-Path $root ($sharedDir + '\Contract.ps1'))
-$mgmt = [char]0x8F6F + [char]0x4EF6 + [char]0x7BA1 + [char]0x7406
+$mgmt = '软件管理'
 Init-ToolboxPaths (Join-Path $root $mgmt)
 CK 'Test-Under prefix' (Test-Under 'C:\Program Files\7-ZipThemeManager' 'C:\Program Files\7-Zip') $false
 CK 'Test-Under child' (Test-Under 'C:\Program Files\7-Zip\x' 'C:\Program Files\7-Zip') $true
@@ -193,6 +218,8 @@ Remove-Item $itmp -Recurse -Force -ErrorAction SilentlyContinue
 $smCode = @'
 function A($n,$g,$w){if($g -eq $w){"ASSERT|PASS|$n"}else{"ASSERT|FAIL|$n got=[$g] want=[$w]"}}
 function AT($n,$c){A $n ([bool]$c) $true}
+A 'title text' ([string](TT 'title')) '软件管理'
+& { $b='shadow'; A 'tt survives b shadow' ([string](TT 'title')) '软件管理' }
 AT 'apps loaded' (@($script:apps).Count -gt 0)
 Build-OwnerIndex
 AT 'owner index built' (@($script:ownerIndex).Count -gt 0)
@@ -204,11 +231,11 @@ AT 'scan found items' (@($script:items).Count -gt 0)
 A 'list sync' $clist.Items.Count $script:items.Count
 AT 'evidence resolved' (@($script:evidenceDirs).Count -gt 0)
 # every listed row must carry a known type: catches a broken type table or an
-# empty BLOB (the old assertion here was (... -ge 0), which can never fail).
+# empty text table (the old assertion here was (... -ge 0), which can never fail).
 AT 'all rows have known type' (@($script:items|Where-Object{$_.Type -notin @('DIR','CFG','LNK','REG','RUN','SVC','TASK','DRV','PROC')}).Count -eq 0)
-# $b vs $B shadow bug: a lowercase loop var used to overwrite the BLOB and make TT return empty.
+# $b vs $B shadow bug: a lowercase loop var used to overwrite the text table and make TT return empty.
 AT 'row type label present' ([string]$clist.Items[0] -match '^\[[^]]+\]')
-$tagBad = ([char]0x53EF+[char]0x653E+[char]0x5FC3) + '|' + ([char]0x5B58+[char]0x7591)
+$tagBad = '可放心' + '|' + '存疑'
 AT 'no recommendation tags' (-not ([string]$clist.Items[0] -match $tagBad))
 AT 'nothing prechecked' (-not $clist.GetItemChecked(0))
 # uninstall URL like fevergames://uninstall/ must NOT wipe the extracted exe name.
@@ -229,12 +256,12 @@ AT 'non-fs item zero bytes' (@($script:items|Where-Object{$_.Type -in @('SVC','R
 # selected-size label: check one item and confirm the label shows a byte total
 $clist.SetItemChecked(0,$true)
 Update-SelSize
-AT 'sel size label updated' ([string]$lblSelSize.Text -match ([string][char]0x5171))
+AT 'sel size label updated' ([string]$lblSelSize.Text -match ('共'))
 $clist.SetItemChecked(0,$false)
 # Evidence collection must accept a mojibake DisplayName when the Uninstall PATH matches.
 # This is the root cause of "NetEase Fever Games / Minecraft not removable": the display
 # name is garbage, so matching only on DisplayName yielded no evidence dir for D:\ games.
-$mojiName = ([char]0x6211+[char]0x7684+[char]0x4E16+[char]0x754C)+': ?????'
+$mojiName = '我的世界'+': ?????'
 $unPath = 'D:\MC163launcher\FeverGames'
 AT 'mojibake name misses keyword' (-not (MatchAny $mojiName))
 # with FeverGames as the keyword the real install path matches, so evidence survives
@@ -321,10 +348,12 @@ AT 'pending rename pairs rebuilt' ($srcMgr.Contains('ci+=2'))
 Run-ToolTest $mgmt 'SoftwareManager.ps1' $smCode 43
 
 '=== [3/4] SENTINEL (real code) ==='
-$sg = [char]0x5B89 + [char]0x88C5 + [char]0x54E8 + [char]0x5175
+$sg = '安装哨兵'
 $snCode = @'
 function A($n,$g,$w){if($g -eq $w){"ASSERT|PASS|$n"}else{"ASSERT|FAIL|$n got=[$g] want=[$w]"}}
 function AT($n,$c){A $n ([bool]$c) $true}
+A 'title text' ([string](TT 'title')) '安装哨兵'
+& { $b='shadow'; A 'tt survives b shadow' ([string](TT 'title')) '安装哨兵' }
 $snap=Snapshot
 AT 'snapshot svc' (@($snap.Svc.Keys).Count -gt 0)
 # Drv must be populated too; the old 'snapshot run' check used (... -ge 0) and
@@ -405,10 +434,11 @@ AT 'passthrough verb is builtin' ([string]$tfPass.Level -eq [string](TT 'sysBuil
 Run-ToolTest $sg 'InstallSentinel.ps1' $snCode 27
 
 '=== [4/4] DRIVE MIGRATE (real code) ==='
-$dm = [char]0x4E00 + [char]0x952E + [char]0x6362 + [char]0x76D8
+$dm = '一键换盘'
 $dmCode = @'
 function A($n,$g,$w){if($g -eq $w){"ASSERT|PASS|$n"}else{"ASSERT|FAIL|$n got=[$g] want=[$w]"}}
 function AT($n,$c){A $n ([bool]$c) $true}
+A 'title text' ([string]$T_TITLE) '一键换盘'
 AT 'ui controls' ($form.Controls.Count -eq 15)
 A 'normalize root' (Normalize-Dir 'C:\') 'C:\'
 AT 'normalize missing drive' ($null -eq (Normalize-Dir 'E:\NoSuchDrive'))

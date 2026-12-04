@@ -1,5 +1,5 @@
-$h=$PSScriptRoot
-$n=(@(0x6743,0x9650,0x5F00,0x5173)|ForEach-Object{[char]$_}) -join ''
+﻿$h=$PSScriptRoot
+$n='权限开关'
 $w=New-Object -ComObject WScript.Shell
 $l=Join-Path ([Environment]::GetFolderPath('Desktop')) ($n+'.lnk')
 $s=$w.CreateShortcut($l)

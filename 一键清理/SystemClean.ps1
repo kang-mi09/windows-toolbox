@@ -1,4 +1,4 @@
-$principal = New-Object Security.Principal.WindowsPrincipal([Security.Principal.WindowsIdentity]::GetCurrent())
+﻿$principal = New-Object Security.Principal.WindowsPrincipal([Security.Principal.WindowsIdentity]::GetCurrent())
 if (-not $principal.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)) {
     $a = '-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File "' + $PSCommandPath + '"'
     $psHostExe = Join-Path $env:WINDIR 'System32\WindowsPowerShell\v1.0\powershell.exe'
@@ -8,9 +8,50 @@ if (-not $principal.IsInRole([Security.Principal.WindowsBuiltInRole]::Administra
 Add-Type -AssemblyName System.Windows.Forms
 Add-Type -AssemblyName System.Drawing
 
-$BLOB='eyJ0aXRsZSI6ICLkuIDplK7muIXnkIYiLCAic3ViIjogIua4heeQhuezu+e7n+S4tOaXtuaWh+S7tuS4jue8k+WtmCDigKIg6YeK5pS+56OB55uY56m66Ze0IiwgInNjYW4iOiAi5omr5o+P5aSn5bCPIiwgImNsZWFuIjogIuS4gOmUrua4heeQhiIsICJhbGwiOiAi5YWo6YCJIiwgIm5vbmUiOiAi5riF56m66YCJ5oupIiwgImV4aXQiOiAi6YCA5Ye6IiwgImxvZyI6ICLmk43kvZzml6Xlv5ciLCAidXNlclRlbXAiOiAi55So5oi35Li05pe255uu5b2VIiwgInN5c1RlbXAiOiAi57O757uf5Li05pe255uu5b2VIiwgInd1Q2FjaGUiOiAiV2luZG93cyDmm7TmlrDnvJPlrZgiLCAid2VyIjogIumUmeivr+aKpeWRiiIsICJ0aHVtYiI6ICLnvKnnlaXlm77nvJPlrZgiLCAicHJlZmV0Y2giOiAi6aKE5Y+W5paH5Lu2IiwgImVkZ2UiOiAiRWRnZSDnvJPlrZgiLCAiY2hyb21lIjogIkNocm9tZSDnvJPlrZgiLCAicmVjeWNsZSI6ICLlm57mlLbnq5kiLCAiZG5zIjogIkROUyDnvJPlrZgiLCAic2l6ZSI6ICLlpKflsI8iLCAic2Nhbm5pbmciOiAi5omr5o+P5LitIiwgImNsZWFuaW5nIjogIua4heeQhuS4rSIsICJmcmVlZCI6ICLlt7Lph4rmlL4iLCAiY29uZmlybSI6ICLnoa7orqTmuIXnkIbpgInkuK3pobnvvJ8iLCAid2FybiI6ICLorablkYrvvJrlsIbliKDpmaTpgInkuK3nmoTkuLTml7bmlofku7bkuI7nvJPlrZjvvIzml6Dms5XmkqTplIDjgILmraPlnKjov5DooYznmoTnqIvluo/ljaDnlKjnmoTmlofku7bkvJroh6rliqjot7Pov4fjgIIiLCAic2tpcExvY2tlZCI6ICLot7Pov4fljaDnlKjmlofku7YiLCAiZG9uZSI6ICLmuIXnkIblrozmiJAiLCAiZGVsU2VsIjogIuWIoOmZpOmAieS4rSIsICJjbGVhckxvZyI6ICLmuIXnqbrml6Xlv5ciLCAiY2FsYyI6ICLorqHnrpfkuK0iLCAic3RvcFN2YyI6ICLlgZzmraLmm7TmlrDmnI3liqEiLCAic3RhcnRTdmMiOiAi5oGi5aSN5pu05paw5pyN5YqhIiwgImNsZWFubWdyIjogIuejgeebmOa4heeQhihjbGVhbm1ncikiLCAibm9JdGVtcyI6ICLmsqHmnInlj6/muIXnkIbpobkiLCAic2NhbkRvbmUiOiAi5omr5o+P5a6M5oiQIiwgInRvdGFsIjogIuWQiOiuoSIsICJieXRlcyI6ICLlrZfoioIiLCAibWIiOiAiTUIiLCAiZ2IiOiAiR0IiLCAibG9ja2VkIjogIuiiq+WNoOeUqCIsICJmYWlsZWQiOiAi5aSx6LSlIiwgIm9rIjogIuWujOaIkCJ9'
-$B=[Text.Encoding]::UTF8.GetString([Convert]::FromBase64String($BLOB))|ConvertFrom-Json
-function TT($k){[string]$B.$k}
+$B=[PSCustomObject]@{
+  'title'='一键清理'
+  'sub'='清理系统临时文件与缓存 • 释放磁盘空间'
+  'scan'='扫描大小'
+  'clean'='一键清理'
+  'all'='全选'
+  'none'='清空选择'
+  'exit'='退出'
+  'log'='操作日志'
+  'userTemp'='用户临时目录'
+  'sysTemp'='系统临时目录'
+  'wuCache'='Windows 更新缓存'
+  'wer'='错误报告'
+  'thumb'='缩略图缓存'
+  'prefetch'='预取文件'
+  'edge'='Edge 缓存'
+  'chrome'='Chrome 缓存'
+  'recycle'='回收站'
+  'dns'='DNS 缓存'
+  'size'='大小'
+  'scanning'='扫描中'
+  'cleaning'='清理中'
+  'freed'='已释放'
+  'confirm'='确认清理选中项？'
+  'warn'='警告：将删除选中的临时文件与缓存，无法撤销。正在运行的程序占用的文件会自动跳过。'
+  'skipLocked'='跳过占用文件'
+  'done'='清理完成'
+  'delSel'='删除选中'
+  'clearLog'='清空日志'
+  'calc'='计算中'
+  'stopSvc'='停止更新服务'
+  'startSvc'='恢复更新服务'
+  'cleanmgr'='磁盘清理(cleanmgr)'
+  'noItems'='没有可清理项'
+  'scanDone'='扫描完成'
+  'total'='合计'
+  'bytes'='字节'
+  'mb'='MB'
+  'gb'='GB'
+  'locked'='被占用'
+  'failed'='失败'
+  'ok'='完成'
+}
+function TT($k){[string]$script:B.$k}
 
 $form=New-Object System.Windows.Forms.Form
 $form.Text=(TT 'title');$form.Size=New-Object System.Drawing.Size(700,560)
@@ -68,7 +109,7 @@ $ctx.Items.Add($miDel)|Out-Null
 $ctx.Items.Add($miClear)|Out-Null
 $lstLog.ContextMenuStrip=$ctx
 
-$script:logFile=Join-Path $PSScriptRoot (([char]0x65E5+[char]0x5FD7))
+$script:logFile=Join-Path $PSScriptRoot ('日志')
 if(-not(Test-Path -LiteralPath $script:logFile)){New-Item -ItemType Directory -Force -Path $script:logFile|Out-Null}
 $script:logFile=Join-Path $script:logFile 'system_clean_log.txt'
 function Log($m){

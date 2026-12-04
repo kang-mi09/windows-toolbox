@@ -1,5 +1,5 @@
-$h=$PSScriptRoot
-$n=(@(0x4E00,0x952E,0x6362,0x76D8)|ForEach-Object{[char]$_}) -join ''
+﻿$h=$PSScriptRoot
+$n='一键换盘'
 $w=New-Object -ComObject WScript.Shell
 $l=Join-Path ([Environment]::GetFolderPath('Desktop')) ($n+'.lnk')
 $s=$w.CreateShortcut($l)

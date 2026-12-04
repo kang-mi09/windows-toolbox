@@ -1,8 +1,8 @@
-# ============================================================
+﻿# ============================================================
 # Install Sentinel - v2 clean rewrite
 # Architecture: contract data layer / snapshot / detection / record / UI
 # Auto actions are OFF by default (see $script:POLICY in Contract.ps1).
-# Source is pure ASCII; Chinese texts come from $BLOB.
+# Source is UTF-8 with BOM; Chinese texts are inline string literals.
 # ============================================================
 $principal = New-Object Security.Principal.WindowsPrincipal([Security.Principal.WindowsIdentity]::GetCurrent())
 if (-not $principal.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)) {
@@ -22,13 +22,150 @@ trap {
 Add-Type -AssemblyName System.Windows.Forms
 Add-Type -AssemblyName System.Drawing
 
-$sharedDir = '_' + [char]0x5171 + [char]0x4EAB
+$sharedDir = '_共享'
 . (Join-Path (Split-Path -Parent $PSScriptRoot) ($sharedDir + '\Contract.ps1'))
 Init-ToolboxPaths $PSScriptRoot
 
-$BLOB='eyJ0aXRsZSI6ICLlronoo4Xlk6jlhbUiLCAic3ViIjogIuebkeaOp+i9r+S7tuWuieijhSDigKIg5o+Q5YmN6aKE6K2m5Yig5LiN5o6J55qE5q6L55WZIiwgInN0YXJ0IjogIuWQr+WKqOmYsuaKpCIsICJzdG9wIjogIuWBnOatoumYsuaKpCIsICJzdGF0dXMiOiAi54q25oCBIiwgIm9uIjogIumYsuaKpOS4rSDCtyDmraPlnKjnm5HmjqciLCAib2ZmIjogIuacquWQr+WKqCIsICJiYXNlb2siOiAi5Z+657q/5bey5bu656uL77yM546w5Zyo5Y+v5Lul5a6J6KOF6L2v5Lu2IiwgInRpcCI6ICLlronoo4XliY3ngrnlkK/liqjpmLLmiqTvvJvlj5HnjrDmlrDlop7pobnlkI7mjInmj5DnpLrmiYvliqggV2luK1Ig6L6T5YWlIHNlcnZpY2VzLm1zYyAvIHRhc2tzY2hkLm1zYyAvIHJlZ2VkaXQg5p+l5om+IiwgIndhcm4iOiAi6K2m5ZGK77ya5qOA5rWL5Yiw5paw5aKe6aG555uuIiwgIm5ld1N2YyI6ICLmlrDlop7mnI3liqEiLCAibmV3RHJ2IjogIuaWsOWinumpseWKqCIsICJuZXdUYXNrIjogIuaWsOWinuiuoeWIkuS7u+WKoSIsICJuZXdSdW4iOiAi5paw5aKe5ZCv5Yqo6aG5IiwgIm5ld1N5cyI6ICLmlrDlop7pqbHliqjmlofku7YiLCAicmlzayI6ICLpq5jpo47pmanvvJrmma7pgJrljbjovb3pmr7ku6XmuIXpmaQiLCAiY2xlYXIiOiAi5LiA6ZSu5riF56m6IiwgImRlbFNlbCI6ICLliKDpmaTpgInkuK0iLCAiZXhpdCI6ICLpgIDlh7oiLCAic2Nhbm5pbmciOiAi5omr5o+P5LitIiwgIm5vY2hhbmdlIjogIuaaguaXoOWPmOWMliIsICJuYW1lIjogIuWQjeensCIsICJwYXRoIjogIui3r+W+hCIsICJ0aW1lIjogIuaXtumXtCIsICJmb3VuZCI6ICLlj5HnjrAiLCAiaXRlbXMiOiAi6aG5IiwgImFza1N0b3AiOiAi5YGc5q2i6Ziy5oqk77yfIiwgIm5lZWRiYXNlIjogIuW9leWItuW3suWwsee7qu+8iOaXoOmcgOWFiOWQr+WKqOmYsuaKpO+8iSIsICJzeXNmaWxlIjogIuezu+e7n+mpseWKqOaWh+S7tiIsICJkcnZmaWxlIjogIumpseWKqOaWh+S7tiIsICJoaWdoIjogIumrmCIsICJsb3ciOiAi5LiA6IisIiwgInJlY29yZCI6ICLorrDlvZUiLCAib3BlblN2YyI6ICLmiZPlvIDmnI3liqEoc2VydmljZXMubXNjKSIsICJvcGVuVGFzayI6ICLmiZPlvIDorqHliJLku7vliqEiLCAib3BlblJ1biI6ICLmiZPlvIDlkK/liqjpobnms6jlhozooagiLCAib3BlbkRydiI6ICLmiZPlvIDpqbHliqjmlofku7blpLkiLCAiY29weSI6ICLlpI3liLbot6/lvoQiLCAiZ290b1N2YyI6ICLljrsgc2VydmljZXMubXNjIOaJviIsICJnb3RvVGFzayI6ICLljrsgdGFza3NjaGQubXNjIOaJviIsICJnb3RvUnVuIjogIuWOuyByZWdlZGl0IOaJviBSdW4iLCAiZ290b0RydiI6ICLljrsgU3lzdGVtMzJcXGRyaXZlcnMg5om+IiwgImNvcHlOYW1lIjogIuWkjeWItuWQjeensCIsICJtYW51YWwiOiAi5omL5Yqo5p+l5om+77yaV2luK1Ig6L6T5YWlIHNlcnZpY2VzLm1zYyjmnI3liqEpIC8gdGFza3NjaGQubXNjKOS7u+WKoSkgLyByZWdlZGl0KOWQr+WKqOmhuSkiLCAibmV3U2hlbGwiOiAi5paw5aKe5Y+z6ZSu6I+c5Y2V6aG5IiwgImRpc2FibGVkIjogIuW3suemgeeUqCIsICJnb3RvU2hlbGwiOiAi5bey5Yig5rOo5YaM6KGo6aG577yM5aSH5Lu95Zyo5pel5b+X55uu5b2VIiwgInNoZWxsQmFja3VwIjogIuWPs+mUrumhueWkh+S7vSIsICJzdGFydHVwVmlldyI6ICLlkK/liqjpobnmgLvop4giLCAic3RhcnR1cFRpdGxlIjogIuW8gOacuuiHquWQr+mhuSIsICJzdmNBdXRvIjogIuiHquWKqOWQr+WKqOacjeWKoSIsICJkcnZBdXRvIjogIuiHquWKqOWQr+WKqOmpseWKqCIsICJ0YXNrSXRlbSI6ICLorqHliJLku7vliqEiLCAicnVuSXRlbSI6ICLms6jlhozooajlkK/liqjpobkiLCAiZm9sZGVySXRlbSI6ICLlkK/liqjmlofku7blpLkiLCAiZGlzYWJsZUl0ZW0iOiAi56aB55So6YCJ5LitIiwgImVuYWJsZUl0ZW0iOiAi5ZCv55So6YCJ5LitIiwgInJlZnJlc2hMaXN0IjogIuWIt+aWsCIsICJjb2xUeXBlIjogIuexu+WeiyIsICJub1NlbCI6ICLor7flhYjpgInmi6nkuIDpobkiLCAiY29uZmlybURpc2FibGUiOiAi56Gu6K6k56aB55So5q2k6aG577yfIiwgImRpc2FibGVkT2siOiAi5bey56aB55SoIiwgImVuYWJsZWRPayI6ICLlt7LlkK/nlKgiLCAiY2xvc2UiOiAi5YWz6ZetIiwgInNoZWxsVHJhY2UiOiAi5Y+z6ZSu6aG55rqv5rqQIiwgInNoZWxsVHJhY2VUaXRsZSI6ICLlj7PplK7oj5zljZXpobnmuq/mupAiLCAidHJhY2VIaW50IjogIuWIl+WHuuaJgOacieWPs+mUruiPnOWNlemhueOAguavj+ihjOacq+WwvuaYr+Wug+WunumZheiwg+eUqOeahOaWh+S7tuaJgOWcqOaWh+S7tuWkue+8m+mAieS4reeci+S4i+aWueivpuaDhe+8jOWPjOWHu+aIluWPs+mUruWPr+aJk+W8gOaWh+S7tuWkueaguOWvueadpea6kOOAgiIsICJvd25lciI6ICLmiYDlsZ7ova/ku7YiLCAiY29tbWFuZCI6ICLlkK/liqjlkb3ku6QiLCAidW5rbm93biI6ICIo5pyq5YWz6IGU5Yiw5bey5a6J6KOF6L2v5Lu2KSIsICJyZWZyZXNoIjogIuWIt+aWsCIsICJjb3B5SXRlbSI6ICLlpI3liLbmraTpobkiLCAic3lzQnVpbHRpbiI6ICLjgJDns7vnu5/oh6rluKbCt+WLv+emgeOAkSIsICJjb21tb25Tb2Z0IjogIuOAkOW4uOingei9r+S7tsK35oyJ6ZyA44CRIiwgInVua25vd25Tb2Z0IjogIuOAkOadpea6kOS4jeaYjsK35bu66K6u5p+l44CRIiwgImFkdmljZSI6ICLlu7rorq4iLCAiYWR2aWNlS2VlcCI6ICLkv53nlZkiLCAiYWR2aWNlT3B0aW9uYWwiOiAi55So5b6X5Yiw5bCx55WZ77yM55So5LiN5Yiw5Y+v56aBIiwgImFkdmljZUNoZWNrIjogIuS4jeiupOivhuWwseWFiOWIq+emge+8jOaQnOS4gOS4i+WQjeWtlyIsICJzeXN0ZW1QYXRoIjogIuezu+e7n+i3r+W+hCIsICJzeXNDcml0aWNhbCI6ICLjgJDns7vnu5/lhbPplK7Ct+WLv+emgeOAkSIsICJ0aGlyZFBhcnR5IjogIuOAkOesrOS4ieaWucK35oyJ6ZyA44CRIiwgInN5c1BhdGhJdGVtIjogIuOAkOezu+e7n+e7hOS7tsK36LCo5oWO44CRIiwgImFkdmljZUNyaXRpY2FsIjogIuemgeeUqOWPr+iDveWvvOiHtOezu+e7n+W8guW4uO+8jOWLv+WKqCIsICJhZHZpY2VUaGlyZCI6ICLnlKjlvpfliLDlsLHnlZnvvIzlj6/nlpHlj6/npoEiLCAiY2Fubm90RGlzYWJsZSI6ICLns7vnu5/lhbPplK7pobnvvIzlt7LpmLvmraLnpoHnlKgiLCAicm9sZSI6ICLkvZznlKgiLCAiZGlzYWJsZVRoaXMiOiAi56aB55So5q2k5Y+z6ZSu6aG5IiwgIm5vVHJhY2UiOiAi5rKh5pyJ5p+l5Yiw5YWz6IGU5Yiw5bey5a6J6KOF6L2v5Lu255qE5Y+z6ZSu6aG5IiwgImNvbmZpcm1TaGVsbERpc2FibGUiOiAi56Gu6K6k5Yig6Zmk6L+Z5Liq5Y+z6ZSu6aG577yf5Yig6Zmk5YmN5Lya5a+85Ye65rOo5YaM6KGo5aSH5Lu944CCIiwgInJlY29yZGVyQnRuIjogIuW8gOWni+iusOW9leWuieijhSIsICJyZWNvcmRlclN0b3AiOiAi5YGc5q2i6K6w5b2VIiwgInJlY29yZGluZyI6ICLorrDlvZXkuK0uLi4iLCAicmVjb3JkZXJJZGxlIjogIuW+heacuiIsICJhc2tOYW1lIjogIuWImuWuieijheWujOaIkOOAgui+k+WFpei9r+S7tuWQjeWtmOWFpeinhOWImeW6k++8iOWPlua2iOWImeS4jeiusOW9le+8ie+8miIsICJzYXZlZCI6ICLlt7LlrZjlhaXop4TliJnlupM6IiwgImluc3RhbGxlclNlZW4iOiAi5qOA5rWL5Yiw5a6J6KOF5ZmoOiIsICJub0RpZmYiOiAi5pyq5qOA5rWL5Yiw5piO5pi+5Y+Y5YyWIiwgInJ1bGVEaXIiOiAi6KeE5YiZ5bqTIiwgImF1dG9SZWNvcmRlZCI6ICLoh6rliqjorrDlvZUiLCAicmV2aXZhbCI6ICJb5Zue6a2CXSDlt7LliKDpmaTpobnlpI3mtLsiLCAicmV2aXZhbE1zZyI6ICLmm77liKDpmaTnmoTkuJzopb/lj4jlh7rnjrDkuoYgLSDor7fmiYvliqjliKDpmaQiLCAib3ZlcmxhcCI6ICLop4TliJnlupPlrZjlnKjnm7jkvLzorrDlvZUiLCAib3ZlcmxhcE1zZyI6ICLmo4DmtYvliLAgezB9IOe7hOebuOS8vOinhOWIme+8iOWPr+iDveWPjOaOqOmHjeWkje+8ie+8jOivt+afpeeci+aXpeW/lyIsICJkZXRlY3RJbnN0YWxsIjogIuajgOa1i+WIsOaWsOWuieijhSIsICJhc2tZZXNObyI6ICLmo4DmtYvliLDlronoo4XkuoYgezB9IOWQl++8n1xyXG7pgInjgIzmmK/jgI3lrZjlhaXop4TliJnlupPvvIzpgInjgIzlkKbjgI3ot7Pov4fvvIjku6XlkI7lj6/miYvliqjooaXorrDvvIkiLCAic2tpcHBlZCI6ICLlt7Lot7Pov4forrDlvZUiLCAiZ3Vlc3NlZE5hbWUiOiAi5o6o5pat5ZCN56ewIiwgImF1dG9NZXJnZWQiOiAi6Ieq5Yqo5b2S5YWl5bey5pyJ6L2v5Lu2OiIsICJuZXdVbmtub3duIjogIuaWsOi9r+S7tu+8iOacquWMuemFjeWIsOW3suacieiusOW9le+8iSIsICJwYXRoQ2hhbmdlZCI6ICJb6Lev5b6E6KKr5pS5XSDlt7LlrZjlnKjpobnnmoTlkb3ku6Tlj5jliqgiLCAid2FzIjogIuWOnzoiLCAibm93IjogIueOsDoiLCAicmVpbnN0YWxsIjogIlvph43oo4XnmbvorrBdIOWik+eikeW3sua4hemZpO+8jOmdnuWbnumtgiIsICJyZXZpdmFsU2NhbiI6ICLlkK/liqjlm57prYLmoLjlr7kiLCAicmV2aXZhbEZvdW5kIjogIuWPkeeOsCB7MH0g5Liq5bey5Yig6Zmk6aG55LuN5ZyoL+Wkjea0uyIsICJvZmZsaW5lU2NhbiI6ICLpmLLmiqTlhbPpl63mnJ/pl7TmlrDlop4iLCAib2ZmbGluZUZvdW5kIjogIuWFs+mXreacn+mXtOWkmuWHuiB7MH0g6aG577yM5bey5YiX5Zyo5LiL5pa5IiwgIm93bmVyR3Vlc3MiOiAi5o6o5rWL5b2S5bGeOiIsICJvd25lclVua25vd24iOiAi5a2Y55aR77ya5p+l5LiN5Yiw5b2S5bGe77yM6K+35Lq65bel56Gu6K6kIiwgImJhc2VsaW5lU2F2ZWQiOiAi5YWz6Zet5b+r54Wn5bey5L+d5a2YIiwgInNoZWxsRGlzYWJsZUZhaWwiOiAi56aB55So5aSx6LSl77ya5Y+v6IO95p2D6ZmQ5LiN6Laz5oiW5rOo5YaM6KGo6aG56KKr5Y2g55So77yM6K+35omL5Yqo5aSE55CGIiwgImRpc2FibGVkVGFnIjogIuW3suemgeeUqCIsICJyZWdpc3RyeUxhYmVsIjogIuazqOWGjOihqOmhuSIsICJjbWRMYWJlbCI6ICLlkb3ku6QiLCAiZmlsZUxhYmVsIjogIuaWh+S7tiIsICJkaXJMYWJlbCI6ICLmiYDlnKjmlofku7blpLkiLCAidmVuZG9yTGFiZWwiOiAi5Y6C5ZWGL+S6p+WTgSIsICJvcGVuRm9sZGVyIjogIuaJk+W8gOaJgOWcqOaWh+S7tuWkuSIsICJjb3B5UGF0aCI6ICLlpI3liLbot6/lvoQgLyDms6jlhozooajkvY3nva4iLCAibm9QYXRoIjogIuaJvuS4jeWIsOi/meS4quaWh+S7tuaIluaWh+S7tuWkue+8iOWPr+iDveW3suiiq+WIoOmZpO+8iSIsICJidWlsdGluVmVyYiI6ICJXaW5kb3dzIOWGhee9ruWKqOivje+8jOaXoOeLrOeri+aWh+S7tiIsICJoYW5kbGVyTGFiZWwiOiAiQ09NIOWkhOeQhueoi+W6jyIsICJidWlsdGluT3duZXIiOiAiV2luZG93cyDlhoXnva4iLCAic2hlbGxleE5vRGlzYWJsZSI6ICLov5nmmK8gQ09NIOWPs+mUruaJqeWxle+8iOeUsSBkbGwg5rOo5YaM77yJ77yM5pS55ZCN5peg5rOV56aB55So77yM6ZyA6KaB5LiT5Lia5bel5YW35oiW5omL5Yqo5aSE55CG5rOo5YaM6KGo6aG544CC5rOo5YaM6KGo6Lev5b6E5bey5pi+56S65Zyo5LiL5pa56K+m5oOF6YeM44CCIiwgImJ1aWx0aW5DbWQiOiAiV2luZG93cyDlhoXnva7lkb3ku6QiLCAiYnVpbHRpbk5vRmlsZSI6ICLov5nmmK8gV2luZG93cyDlhoXnva7lkb3ku6TvvIzmsqHmnInlr7nlupTnmoTmlofku7bmiJbmlofku7blpLnvvIzmiYDku6XmiZPkuI3lvIDkvY3nva7jgILms6jlhozooajkvY3nva7op4HkuIvmlrnor6bmg4XvvIzlj6/lpI3liLblkI7liLDms6jlhozooajnvJbovpHlmajmn6XnnIvjgIIifQ=='
-$B=[Text.Encoding]::UTF8.GetString([Convert]::FromBase64String($BLOB))|ConvertFrom-Json
-function TT($k){[string]$B.$k}
+$B=[PSCustomObject]@{
+  'title'='安装哨兵'
+  'sub'='监控软件安装 • 提前预警删不掉的残留'
+  'start'='启动防护'
+  'stop'='停止防护'
+  'status'='状态'
+  'on'='防护中 · 正在监控'
+  'off'='未启动'
+  'baseok'='基线已建立，现在可以安装软件'
+  'tip'='安装前点启动防护；发现新增项后按提示手动 Win+R 输入 services.msc / taskschd.msc / regedit 查找'
+  'warn'='警告：检测到新增项目'
+  'newSvc'='新增服务'
+  'newDrv'='新增驱动'
+  'newTask'='新增计划任务'
+  'newRun'='新增启动项'
+  'newSys'='新增驱动文件'
+  'risk'='高风险：普通卸载难以清除'
+  'clear'='一键清空'
+  'delSel'='删除选中'
+  'exit'='退出'
+  'scanning'='扫描中'
+  'nochange'='暂无变化'
+  'name'='名称'
+  'path'='路径'
+  'time'='时间'
+  'found'='发现'
+  'items'='项'
+  'askStop'='停止防护？'
+  'needbase'='录制已就绪（无需先启动防护）'
+  'sysfile'='系统驱动文件'
+  'drvfile'='驱动文件'
+  'high'='高'
+  'low'='一般'
+  'record'='记录'
+  'openSvc'='打开服务(services.msc)'
+  'openTask'='打开计划任务'
+  'openRun'='打开启动项注册表'
+  'openDrv'='打开驱动文件夹'
+  'copy'='复制路径'
+  'gotoSvc'='去 services.msc 找'
+  'gotoTask'='去 taskschd.msc 找'
+  'gotoRun'='去 regedit 找 Run'
+  'gotoDrv'='去 System32\drivers 找'
+  'copyName'='复制名称'
+  'manual'='手动查找：Win+R 输入 services.msc(服务) / taskschd.msc(任务) / regedit(启动项)'
+  'newShell'='新增右键菜单项'
+  'disabled'='已禁用'
+  'gotoShell'='已删注册表项，备份在日志目录'
+  'shellBackup'='右键项备份'
+  'startupView'='启动项总览'
+  'startupTitle'='开机自启项'
+  'svcAuto'='自动启动服务'
+  'drvAuto'='自动启动驱动'
+  'taskItem'='计划任务'
+  'runItem'='注册表启动项'
+  'folderItem'='启动文件夹'
+  'disableItem'='禁用选中'
+  'enableItem'='启用选中'
+  'refreshList'='刷新'
+  'colType'='类型'
+  'noSel'='请先选择一项'
+  'confirmDisable'='确认禁用此项？'
+  'disabledOk'='已禁用'
+  'enabledOk'='已启用'
+  'close'='关闭'
+  'shellTrace'='右键项溯源'
+  'shellTraceTitle'='右键菜单项溯源'
+  'traceHint'='列出所有右键菜单项。每行末尾是它实际调用的文件所在文件夹；选中看下方详情，双击或右键可打开文件夹核对来源。'
+  'owner'='所属软件'
+  'command'='启动命令'
+  'unknown'='(未关联到已安装软件)'
+  'refresh'='刷新'
+  'copyItem'='复制此项'
+  'sysBuiltin'='【系统自带·勿禁】'
+  'commonSoft'='【常见软件·按需】'
+  'unknownSoft'='【来源不明·建议查】'
+  'advice'='建议'
+  'adviceKeep'='保留'
+  'adviceOptional'='用得到就留，用不到可禁'
+  'adviceCheck'='不认识就先别禁，搜一下名字'
+  'systemPath'='系统路径'
+  'sysCritical'='【系统关键·勿禁】'
+  'thirdParty'='【第三方·按需】'
+  'sysPathItem'='【系统组件·谨慎】'
+  'adviceCritical'='禁用可能导致系统异常，勿动'
+  'adviceThird'='用得到就留，可疑可禁'
+  'cannotDisable'='系统关键项，已阻止禁用'
+  'role'='作用'
+  'disableThis'='禁用此右键项'
+  'noTrace'='没有查到关联到已安装软件的右键项'
+  'confirmShellDisable'='确认删除这个右键项？删除前会导出注册表备份。'
+  'recorderBtn'='开始记录安装'
+  'recorderStop'='停止记录'
+  'recording'='记录中...'
+  'recorderIdle'='待机'
+  'askName'='刚安装完成。输入软件名存入规则库（取消则不记录）：'
+  'saved'='已存入规则库:'
+  'installerSeen'='检测到安装器:'
+  'noDiff'='未检测到明显变化'
+  'ruleDir'='规则库'
+  'autoRecorded'='自动记录'
+  'revival'='[回魂] 已删除项复活'
+  'revivalMsg'='曾删除的东西又出现了 - 请手动删除'
+  'overlap'='规则库存在相似记录'
+  'overlapMsg'='检测到 {0} 组相似规则（可能双推重复），请查看日志'
+  'detectInstall'='检测到新安装'
+  'askYesNo'='检测到安装了 {0} 吗？' + "`r`n" + '选「是」存入规则库，选「否」跳过（以后可手动补记）'
+  'skipped'='已跳过记录'
+  'guessedName'='推断名称'
+  'autoMerged'='自动归入已有软件:'
+  'newUnknown'='新软件（未匹配到已有记录）'
+  'pathChanged'='[路径被改] 已存在项的命令变动'
+  'was'='原:'
+  'now'='现:'
+  'reinstall'='[重装登记] 墓碑已清除，非回魂'
+  'revivalScan'='启动回魂核对'
+  'revivalFound'='发现 {0} 个已删除项仍在/复活'
+  'offlineScan'='防护关闭期间新增'
+  'offlineFound'='关闭期间多出 {0} 项，已列在下方'
+  'ownerGuess'='推测归属:'
+  'ownerUnknown'='存疑：查不到归属，请人工确认'
+  'baselineSaved'='关闭快照已保存'
+  'shellDisableFail'='禁用失败：可能权限不足或注册表项被占用，请手动处理'
+  'disabledTag'='已禁用'
+  'registryLabel'='注册表项'
+  'cmdLabel'='命令'
+  'fileLabel'='文件'
+  'dirLabel'='所在文件夹'
+  'vendorLabel'='厂商/产品'
+  'openFolder'='打开所在文件夹'
+  'copyPath'='复制路径 / 注册表位置'
+  'noPath'='找不到这个文件或文件夹（可能已被删除）'
+  'builtinVerb'='Windows 内置动词，无独立文件'
+  'handlerLabel'='COM 处理程序'
+  'builtinOwner'='Windows 内置'
+  'shellexNoDisable'='这是 COM 右键扩展（由 dll 注册），改名无法禁用，需要专业工具或手动处理注册表项。注册表路径已显示在下方详情里。'
+  'builtinCmd'='Windows 内置命令'
+  'builtinNoFile'='这是 Windows 内置命令，没有对应的文件或文件夹，所以打不开位置。注册表位置见下方详情，可复制后到注册表编辑器查看。'
+}
+function TT($k){[string]$script:B.$k}
 
 # ---------- state ----------
 $script:on=$false;$script:base=$null
@@ -377,7 +514,7 @@ function Compare-Snapshot{
       $detail+=' | '+'[COM handler - manual review]'
     }elseif(Get-Policy 'AutoDisableShell'){
       $r=Disable-ShellItem $n
-      $detail+=' | '+$([string]$B.disabled)+' | '+$r.Backup
+      $detail+=' | '+$([string]$script:B.disabled)+' | '+$r.Backup
     }else{
       $detail+=' | '+'[RECOMMEND DISABLE]'
     }
@@ -692,7 +829,7 @@ function Get-ShellVerdict($exe,$cmd,$owner,$handler){
   $bareSys=@('cmd.exe','powershell.exe','pwsh.exe','explorer.exe','rundll32.exe','regsvr32.exe','notepad.exe','mmc.exe')
   $first=if($cmd){([string]$cmd).Trim().Split(' ')[0].Trim('"') }else{''}
   if($first -and ($bareSys -contains $first.ToLowerInvariant())){return [PSCustomObject]@{Level=(TT 'sysBuiltin');Advice=(TT 'adviceKeep')}}
-  $vendors=@('Microsoft','Windows','Visual Studio','WinRAR','7-Zip','PotPlayer','Notepad++','Adobe','Google','Mozilla','IDM','Internet Download Manager','Bandizip','Foxit',([char]0x798F+[char]0x542C),'VLC','Steam','NVIDIA','Intel','ACDSee','VS Code',
+  $vendors=@('Microsoft','Windows','Visual Studio','WinRAR','7-Zip','PotPlayer','Notepad++','Adobe','Google','Mozilla','IDM','Internet Download Manager','Bandizip','Foxit','福昕','VLC','Steam','NVIDIA','Intel','ACDSee','VS Code',
     'WPS','Kingsoft','OneDrive','Tencent','Baidu','Qihoo','360','Sogou','Xunlei','Aliyun','Huawei','Realtek','Logitech','Razer','Corsair','Dropbox','Box','Evernote','JetBrains','GitHub','Git for Windows','Tortoise')
   $ownerLc=([string]$owner).ToLowerInvariant()
   foreach($v in $vendors){if($owner -and $ownerLc.Contains(([string]$v).ToLowerInvariant())){return [PSCustomObject]@{Level=(TT 'commonSoft');Advice=(TT 'adviceOptional')}}}

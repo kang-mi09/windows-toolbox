@@ -1,5 +1,5 @@
-$h=$PSScriptRoot
-$n=(@(0x4E00,0x952E,0x6E05,0x7406)|ForEach-Object{[char]$_}) -join ''
+﻿$h=$PSScriptRoot
+$n='一键清理'
 $w=New-Object -ComObject WScript.Shell
 $l=Join-Path ([Environment]::GetFolderPath('Desktop')) ($n+'.lnk')
 $s=$w.CreateShortcut($l)

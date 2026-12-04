@@ -1,4 +1,4 @@
-$principal = New-Object Security.Principal.WindowsPrincipal([Security.Principal.WindowsIdentity]::GetCurrent())
+﻿$principal = New-Object Security.Principal.WindowsPrincipal([Security.Principal.WindowsIdentity]::GetCurrent())
 if (-not $principal.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)) {
     $a = '-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File "' + $PSCommandPath + '"'
     $psHostExe = Join-Path $env:WINDIR 'System32\WindowsPowerShell\v1.0\powershell.exe'
@@ -8,25 +8,24 @@ if (-not $principal.IsInRole([Security.Principal.WindowsBuiltInRole]::Administra
 Add-Type -AssemblyName System.Windows.Forms
 Add-Type -AssemblyName System.Drawing
 
-function T($codes) { ($codes | ForEach-Object { [char]$_ }) -join '' }
-$T_TITLE  = T @(0x6743,0x9650,0x5F00,0x5173)
-$T_STATE  = T @(0x5F53,0x524D,0x72B6,0x6001)
-$T_SHOW   = T @(0x5DF2,0x663E,0x793A)
-$T_HIDE   = T @(0x5DF2,0x9690,0x85CF)
-$T_USER   = T @(0x5F53,0x524D,0x7528,0x6237)
-$T_BTNON  = T @(0x767B,0x5F55,0x754C,0x9762,0x663E,0x793A,0x5185,0x7F6E,0x7BA1,0x7406,0x5458)
-$T_BTNOFF = T @(0x767B,0x5F55,0x754C,0x9762,0x9690,0x85CF,0x5185,0x7F6E,0x7BA1,0x7406,0x5458)
-$T_GRP    = T @(0x8D26,0x6237,0x8BBE,0x7F6E)
-$T_HINT   = T @(0x70B9,0x51FB,0x6309,0x94AE,0x5207,0x6362,0x767B,0x5F55,0x754C,0x9762,0x662F,0x5426,0x663E,0x793A,0x5185,0x7F6E,0x8D85,0x7BA1,0x7406,0x5458)
-$T_GOTADM = T @(0x6B64,0x7A97,0x53E3,0x5DF2,0x83B7,0x5F97,0x7BA1,0x7406,0x5458,0x6743,0x9650)
-$T_NOUAC  = T @(0x7A97,0x53E3,0x5185,0x64CD,0x4F5C,0x4E0D,0x518D,0x5F39,0x51FA,0x0055,0x0041,0x0043)
-$T_TIP    = T @(0x63D0,0x793A)
-$T_DONE   = T @(0x64CD,0x4F5C,0x5B8C,0x6210)
-$T_FAIL   = T @(0x64CD,0x4F5C,0x5931,0x8D25)
-$T_REFRESH= T @(0x5237,0x65B0)
-$T_EXIT   = T @(0x9000,0x51FA)
-$T_ADMIN  = T @(0x7BA1,0x7406,0x5458)
-$T_USERN  = T @(0x666E,0x901A,0x7528,0x6237)
+$T_TITLE  = '权限开关'
+$T_STATE  = '当前状态'
+$T_SHOW   = '已显示'
+$T_HIDE   = '已隐藏'
+$T_USER   = '当前用户'
+$T_BTNON  = '登录界面显示内置管理员'
+$T_BTNOFF = '登录界面隐藏内置管理员'
+$T_GRP    = '账户设置'
+$T_HINT   = '点击按钮切换登录界面是否显示内置超管理员'
+$T_GOTADM = '此窗口已获得管理员权限'
+$T_NOUAC  = '窗口内操作不再弹出UAC'
+$T_TIP    = '提示'
+$T_DONE   = '操作完成'
+$T_FAIL   = '操作失败'
+$T_REFRESH= '刷新'
+$T_EXIT   = '退出'
+$T_ADMIN  = '管理员'
+$T_USERN  = '普通用户'
 
 $form = New-Object System.Windows.Forms.Form
 $form.Text = $T_TITLE

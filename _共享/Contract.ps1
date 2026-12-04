@@ -1,4 +1,4 @@
-# ============================================================
+﻿# ============================================================
 # Tools toolbox - SHARED CONTRACT (v2 rewrite)
 # ============================================================
 # Dot-source this file from each tool BEFORE using any function:
@@ -6,7 +6,7 @@
 #   Init-ToolboxPaths $PSScriptRoot
 #
 # Design rules:
-#   - Source is pure ASCII. Chinese literals are built from [char] codes.
+#   - Source is UTF-8 with BOM. Chinese literals are inline.
 #   - ONE format per shared file. No per-tool compatibility shims.
 #   - All decision helpers are pure functions (no hidden $script: state,
 #     except the path globals set by Init-ToolboxPaths).
@@ -24,9 +24,9 @@
 # long-running UI tools; a global 'Stop' turns harmless probe failures into unhandled
 # exceptions. Critical writes use explicit -ErrorAction Stop locally instead.
 
-# Chinese directory names (kept as char codes so this file stays ASCII)
-$script:_CN_RULES = ([char]0x89C4 + [char]0x5219 + [char]0x5E93)   # rules
-$script:_CN_LOG   = ([char]0x65E5 + [char]0x5FD7)                   # log
+# Chinese directory names
+$script:_CN_RULES = '规则库'   # rules
+$script:_CN_LOG   = '日志'                   # log
 
 # Run registry keys - ONE definition shared by both tools. SoftwareManager used to keep
 # a local $runKeys inside Scan-All, invisible in the button handler -> RUN never deleted.

@@ -1,5 +1,5 @@
-$h=$PSScriptRoot
-$n=(@(0x8F6F,0x4EF6,0x7BA1,0x7406)|ForEach-Object{[char]$_}) -join ''
+﻿$h=$PSScriptRoot
+$n='软件管理'
 $w=New-Object -ComObject WScript.Shell
 $l=Join-Path ([Environment]::GetFolderPath('Desktop')) ($n+'.lnk')
 $s=$w.CreateShortcut($l)
